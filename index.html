@@ -50,11 +50,11 @@ Object.entries(L).forEach(([bn,names])=>{let b=S.brands.find(x=>x.name.toLowerCa
  names.split(';').forEach(n=>{n=n.trim();if(n&&!S.wr.some(w=>w.name.toLowerCase()==n.toLowerCase()))S.wr.push({id:uid(),name:n,fin:'',nat:'',brand:b.id,al:'Tweener',w:CR.has(n)?'Cruiserweight':'Heavyweight',pop:50,bio:'',img:''})})});
 S.seeded=1;save()}
 const imgOf=n=>'img/'+n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.png';
-const T=[['roster','ROSTER Y FACCIONES',1],['titles','CAMPEONATOS',1],['wheel','RULETA',1],['cruiser','DIVISIÓN CRUSERO',1],['book','MESA DE BOOKING',1],['log','BITÁCORA',1],['cup','TORNEO MUNDIAL',1],['p500','POWER 500',1],['ai','BOOKER AI',1]];
+const T=[['roster','ROSTER Y FACCIONES',1],['titles','CAMPEONATOS',1],['alumni','ALUMNI',1],['wheel','RULETA',1],['cruiser','DIVISIÓN CRUSERO',1],['book','MESA DE BOOKING',1],['log','BITÁCORA',1],['cup','TORNEO MUNDIAL',1],['p500','POWER 500',1],['ai','BOOKER AI',1]];
 let tab='roster',F={q:'',brand:'',al:'',w:'',team:'',letter:'',champ:false};
 const go=t=>{tab=t;render()};
 function render(){$('#nav').innerHTML=T.map(t=>`<button onclick="go('${t[0]}')" class="h whitespace-nowrap px-3 py-1.5 rounded-lg text-lg ${tab==t[0]?'bg-[var(--ac)]':'text-[var(--mu)]'}">${t[1]}${t[2]?'':' 🔒'}</button>`).join('');
- if(tab=='roster')roster();else if(tab=='titles')titles();else if(tab=='wheel')wheel();else if(tab=='book')book();else if(tab=='log')logv();else if(tab=='cruiser')cruiser();else if(tab=='cup')cups();else if(tab=='p500')pw();else if(tab=='ai')ai();
+ if(tab=='roster')roster();else if(tab=='titles')titles();else if(tab=='alumni')alumni();else if(tab=='wheel')wheel();else if(tab=='book')book();else if(tab=='log')logv();else if(tab=='cruiser')cruiser();else if(tab=='cup')cups();else if(tab=='p500')pw();else if(tab=='ai')ai();
  else $('#app').innerHTML=`<div class="card p-10 text-center"><div class="text-5xl mb-3">🚧</div><h2 class="h text-3xl">${T.find(t=>t[0]==tab)[1]}</h2><p class="text-[var(--mu)] mt-2">Llega en la próxima fase.</p></div>`}
 /* ---------- formularios ---------- */
 const inp=(f,x)=>{const a=`name="${f.k}" class="inp mt-1 text-sm"`;
@@ -355,7 +355,7 @@ async function diag(){const o=$('#kd'),say=t=>{o.classList.remove('hidden');o.in
   say(sum+'⚠️ '+who+' respondió <b>'+r.status+'</b>: '+esc(d.error?.message||'sin detalle')+(P=='g'&&(r.status==403||r.status==400)?'<br>Si restringiste la clave a tu sitio, la dirección debe ser exactamente <code>'+esc(location.origin)+'/*</code>. Probá también quitar la restricción de sitios y dejar solo la de API.':''))}
  catch(e){say(sum+'⚠️ <b>Llega a '+who+', pero el navegador bloquea el pedido con la clave (CORS).</b> '+(P=='g'?'Suele pasar con una clave restringida a otro sitio: en Google AI Studio / Cloud Console quitá temporalmente la restricción de <b>sitios web</b> (dejá solo la de API).':'Probá con otro proveedor del selector.'))}}
 const QM=['llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant'];
-const BUILD='v18 · 6-dic';
+const BUILD='v19 · 10-dic';
 let QMOK='';
 async function qModels(key){const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{authorization:'Bearer '+key}}),d=await r.json();
  return (d.data||[]).filter(m=>m.active!==false&&!/whisper|guard|tts|playai|embed|safeguard|orpheus/.test(m.id)).map(m=>m.id).sort((a,b)=>(/llama/.test(b)-/llama/.test(a))||(/70b|120b/.test(b)-/70b|120b/.test(a))).slice(0,4)}
@@ -574,5 +574,26 @@ function sgForm(eid,sid){const ev=fev(eid),s=sid&&(ev.sg||[]).find(x=>x.id==sid)
    const d={k:o.k,title:o.title.trim(),who:o.who,text:o.text,after:o.after};if(s)Object.assign(s,d);else{ev.sg=ev.sg||[];ev.sg.push({id:uid(),...d})}})}
 function sgDel(eid,sid){const ev=fev(eid);ev.sg=(ev.sg||[]).filter(x=>x.id!=sid);save();render()}
 sgDel=G('¿Borrar este segmento?',sgDel);
+/* ---------- ALUMNI: carrusel de campeonatos + historial ---------- */
+let alSel='',alBr='';
+const alPd=s=>{const m=String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null};
+const alDays=(a,b)=>{const x=alPd(a),y=alPd(b);return x&&y?Math.max(0,Math.round((y-x)/864e5)):null};
+const alFmt=d=>d==null?'—':d<1?'menos de 1 día':d<365?d+(d==1?' día':' días'):`${d} días (${(d/365).toFixed(1)} años)`;
+function alWho(t,n,id){if(t.kind=='Tag Team'){const g=id?S.tags.find(x=>x.id==id):S.tags.find(x=>x.name==n);return g?g.m:[]}const w=id?S.wr.find(x=>x.id==id):S.wr.find(x=>x.name==n);return w?[w.id]:[]}
+function alRows(t){const rows=t.hist.map(h=>({n:h.n,who:alWho(t,h.n),from:h.s||'',to:h.d||'',def:h.def||0,days:alDays(h.s,h.d),cur:false}));
+ if(t.champ)rows.unshift({n:cname(t.champ)||'?',who:alWho(t,'',t.champ),from:t.since||'',to:'hoy',def:t.def||0,days:alDays(t.since,today()),cur:true});
+ const N=rows.length;rows.forEach((x,i)=>x.no=N-i);return rows}
+function alPick(id){alSel=alSel==id?'':id;render();if(alSel)setTimeout(()=>document.getElementById('alp')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}
+function alBrand(b){alBr=b;if(alSel&&!S.titles.some(t=>t.id==alSel&&(!b||t.brand==b)))alSel='';render()}
+function alumni(){const L=S.titles.filter(t=>!alBr||t.brand==alBr),sel=S.titles.find(t=>t.id==alSel);
+ const tile=t=>`<button onclick="alPick('${t.id}')" class="snap-start shrink-0 w-36 sm:w-40 text-center ${alSel==t.id?'':'opacity-80 hover:opacity-100'}"><div class="aspect-square rounded-xl relative grid place-items-center overflow-hidden" style="background:${col(t.brand)};${alSel==t.id?'outline:3px solid #fbbf24;outline-offset:2px':''}"><span class="text-5xl">🏆</span><img src="${imgOf(t.name)}" alt="" class="absolute inset-0 w-full h-full object-contain p-3" onload="this.previousElementSibling.remove()" onerror="this.remove()"></div><p class="h text-lg leading-tight mt-2 break-words">${esc(t.name)}</p><p class="text-[11px] text-[var(--mu)]">${esc(bname(t.brand))}</p></button>`;
+ let det='';if(sel){const rows=alRows(sel),known=rows.filter(x=>x.days!=null),lg=known.sort((a,b)=>b.days-a.days)[0],md=[...rows].sort((a,b)=>b.def-a.def)[0];
+  det=`<section id="alp" class="card p-4 mt-4" style="border-top:4px solid ${col(sel.brand)}"><div class="flex flex-wrap justify-between gap-2"><div class="min-w-0"><h3 class="h text-3xl break-words">🏆 ${esc(sel.name)}</h3><span class="bd" style="background:${col(sel.brand)}55">${esc(bname(sel.brand))}</span> <span class="bd">${sel.kind}</span></div><button class="btn2 text-sm self-start" onclick="alPick('${sel.id}')">Cerrar ✕</button></div>
+  ${rows.length?`<div class="grid grid-cols-3 gap-2 my-3 text-center"><div class="card p-2 !bg-[#101017]"><p class="h text-2xl">${rows.length}</p><p class="text-[10px] text-[var(--mu)]">REINADOS</p></div><div class="card p-2 !bg-[#101017] min-w-0"><p class="h text-lg truncate">${lg?esc(lg.n):'—'}</p><p class="text-[10px] text-[var(--mu)]">MÁS LARGO${lg?' · '+lg.days+' d':''}</p></div><div class="card p-2 !bg-[#101017] min-w-0"><p class="h text-lg truncate">${md&&md.def?esc(md.n):'—'}</p><p class="text-[10px] text-[var(--mu)]">MÁS DEFENSAS${md&&md.def?' · '+md.def:''}</p></div></div>`:''}
+  <div class="space-y-2">${rows.map(x=>`<div class="card p-3 flex items-center gap-3 !bg-[#101017]" style="border-left:4px solid ${x.cur?'#22c55e':col(sel.brand)}"><span class="flex shrink-0 gap-0.5">${x.who.length?x.who.slice(0,4).map(i=>avt(i,'w-12 h-16')).join(''):'<span class="w-12 h-16 grid place-items-center text-2xl">👤</span>'}</span><div class="min-w-0 flex-1"><p class="font-bold break-words">${esc(x.n)} ${x.cur?'<span class="bd !bg-green-600/40 text-green-300">ACTUAL</span>':''}</p><p class="text-xs text-[var(--mu)]">${x.from?esc(x.from):'—'} → ${esc(x.to||'—')}</p><p class="text-xs mt-1"><span class="text-amber-400">🛡 ${x.def} ${x.def==1?'defensa exitosa':'defensas exitosas'}</span> · ⏱ ${alFmt(x.days)}</p></div><span class="h text-2xl text-[var(--mu)]">#${x.no}</span></div>`).join('')||'<p class="text-sm text-[var(--mu)]">Este título todavía no tiene campeones. Asignalo en CAMPEONATOS o ganalo desde la Mesa de Booking.</p>'}</div>
+  ${!sel.champ&&rows.length?'<p class="text-xs text-[var(--mu)] mt-2">El título está vacante actualmente.</p>':''}</section>`}
+ $('#app').innerHTML=`<div class="flex justify-between items-center mb-1 gap-2"><h2 class="h text-3xl">Alumni</h2><span class="hidden sm:flex gap-1"><button class="btn2 !py-1" onclick="document.getElementById('alc').scrollBy({left:-340,behavior:'smooth'})">‹</button><button class="btn2 !py-1" onclick="document.getElementById('alc').scrollBy({left:340,behavior:'smooth'})">›</button></span></div><p class="text-sm text-[var(--mu)] mb-3">Todos los campeonatos. Tocá uno para ver su historial de campeones, el tiempo de cada reinado y sus defensas.</p>
+ <div class="flex gap-1 flex-wrap mb-3"><button onclick="alBrand('')" class="bd ${alBr?'':'!bg-[var(--ac)]'} px-3 py-1">Todas</button>${S.brands.map(b=>`<button onclick="alBrand('${b.id}')" class="bd px-3 py-1" style="${alBr==b.id?'background:'+col(b.id):''}">${esc(b.name)}</button>`).join('')}</div>
+ ${L.length?`<div id="alc" class="flex gap-3 overflow-x-auto snap-x pb-3" style="scrollbar-width:thin">${L.map(tile).join('')}</div>`:'<div class="card p-8 text-center text-[var(--mu)]">No hay campeonatos para mostrar.</div>'}${det}`}
 srt();render();
 </script></body></html>
