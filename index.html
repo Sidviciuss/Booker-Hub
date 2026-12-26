@@ -358,7 +358,7 @@ async function diag(){const o=$('#kd'),say=t=>{o.classList.remove('hidden');o.in
   say(sum+'⚠️ '+who+' respondió <b>'+r.status+'</b>: '+esc(d.error?.message||'sin detalle')+(P=='g'&&(r.status==403||r.status==400)?'<br>Si restringiste la clave a tu sitio, la dirección debe ser exactamente <code>'+esc(location.origin)+'/*</code>. Probá también quitar la restricción de sitios y dejar solo la de API.':''))}
  catch(e){say(sum+'⚠️ <b>Llega a '+who+', pero el navegador bloquea el pedido con la clave (CORS).</b> '+(P=='g'?'Suele pasar con una clave restringida a otro sitio: en Google AI Studio / Cloud Console quitá temporalmente la restricción de <b>sitios web</b> (dejá solo la de API).':'Probá con otro proveedor del selector.'))}}
 const QM=['llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant'];
-const BUILD='v23.2 · 25-dic';
+const BUILD='v23.3 · 25-dic';
 let QMOK='';
 async function qModels(key){const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{authorization:'Bearer '+key}}),d=await r.json();
  return (d.data||[]).filter(m=>m.active!==false&&!/whisper|guard|tts|playai|embed|safeguard|orpheus/.test(m.id)).map(m=>m.id).sort((a,b)=>(/llama/.test(b)-/llama/.test(a))||(/70b|120b/.test(b)-/70b|120b/.test(a))).slice(0,4)}
@@ -634,20 +634,21 @@ function alTags(){const all=S.tags.filter(t=>t.ar),A=all.filter(t=>!alSt||t.st==
  <div class="flex gap-1 flex-wrap mb-3"><button onclick="alStF('')" class="bd px-3 py-1 ${alSt?'':'!bg-[var(--ac)]'}">Todos</button>${Object.entries(ST).map(([k,v])=>`<button onclick="alStF('${k}')" class="bd px-3 py-1" style="${alSt==k?'background:'+v[1]+'55':''}">${v[0]}</button>`).join('')}</div>
  ${A.length?`<div class="grid gap-3 grid-cols-[minmax(0,1fr)] sm:grid-cols-2 lg:grid-cols-3">${A.map(card).join('')}</div>`:`<div class="card p-8 text-center text-[var(--mu)]">${all.length?'No hay equipos con ese estado.':'Todavía no archivaste ningún equipo. Usá el botón 🗃 en una tarjeta de Tag Teams y Stables del ROSTER.'}</div>`}${det}`}
 /* ---------- LOGO ALEATORIO (como los doodles de Google) ----------
-   Los archivos viven en la carpeta /logos (png sin fondo). El logo base es logos/hub.png.
-   Cada vez que se abre la web sale un logo distinto al azar (evita repetir el de la visita anterior).
+   Los archivos viven en la carpeta /logos (png sin fondo). El logo base es el original de la web (estrella roja + texto), que ya no necesita archivo.
+   Cada vez que se abre la web sale un logo distinto al azar (el original también participa) (evita repetir el de la visita anterior).
    Para sumar una variante: subí logos/hub-loquesea.png y agregá su nombre (sin .png) a esta lista.
    Si un archivo no existe, se ignora. Para probar uno: abrí la web con ?logo=hub-wrestlemania */
-const LOGOS=['hub-wrestlemania','hub-royal-rumble','hub-elimination-chamber','hub-money-in-the-bank','hub-summerslam','hub-survivor-series','hub-halloween','hub-navidad','hub-anio-nuevo'];
-function logoPick(){const q=new URLSearchParams(location.search).get('logo');if(q&&/^[a-z0-9-]+$/i.test(q))return[q.replace(/\.png$/i,''),'hub'];
+const LOGOS=['hub-cruiserweight','hub-ecw','hub-heat','hub-hot wheels','hub-mitb','hub-smackdown','hub-summerslam-2002','hub-velocity','hub-summerslam','hub-wrestlemania-28','hub-wrestlemania-37'];
+/* El logo original de la web (estrella roja + texto) también entra en el sorteo ('' = original). */
+function logoPick(){const q=new URLSearchParams(location.search).get('logo');if(q&&/^[a-z0-9 -]+$/i.test(q))return[q==='default'?'':q.replace(/\.png$/i,''),''];
  let last='';try{last=localStorage.getItem('bookerhub_logo')||''}catch(e){}
- const pool=sh(['hub',...LOGOS]),o=[...pool.filter(f=>f!=last),...pool.filter(f=>f==last)];return[...o,'hub']}
+ const pool=sh(['',...LOGOS]),k=f=>f||'default';return[...pool.filter(f=>k(f)!=last),...pool.filter(f=>k(f)==last)]}
 // Recorta los bordes transparentes del PNG para que todos los logos se vean del mismo tamaño, tengan o no margen.
 function cropLogo(img){try{const w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,900/Math.max(w,h)),W=Math.round(w*k),H=Math.round(h*k),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(img,0,0,W,H);const d=g.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>12){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
  if(x1<0)return img.src;const cw=x1-x0+1,ch=y1-y0+1,o=document.createElement('canvas');o.width=cw;o.height=ch;o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,cw,ch);return o.toDataURL('image/png')}catch(e){return img.src}}
 (async()=>{const b=document.getElementById('brand');if(!b)return;
- for(const f of [...new Set(logoPick())]){const im=await new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src='logos/'+f+'.png'});
+ for(const f of [...new Set(logoPick())]){if(f===''){try{localStorage.setItem('bookerhub_logo','default')}catch(e){}return}const im=await new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src='logos/'+encodeURIComponent(f)+'.png'});
   if(im){try{localStorage.setItem('bookerhub_logo',f)}catch(e){}b.innerHTML=`<img src="${cropLogo(im)}" alt="Booker Hub" title="Booker Hub" class="h-11 sm:h-14 max-w-[58vw] object-contain object-left">`;return}}})();
 srt();render();
 </script></body></html>
