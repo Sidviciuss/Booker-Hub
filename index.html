@@ -638,7 +638,7 @@ function alTags(){const all=S.tags.filter(t=>t.ar),A=all.filter(t=>!alSt||t.st==
    Cada vez que se abre la web sale un logo distinto al azar (el original también participa) (evita repetir el de la visita anterior).
    Para sumar una variante: subí logos/hub-loquesea.png y agregá su nombre (sin .png) a esta lista.
    Si un archivo no existe, se ignora. Para probar uno: abrí la web con ?logo=hub-wrestlemania */
-const LOGOS=['hub-cruiserweight','hub-ecw','hub-heat','hub-hot wheels','hub-mitb','hub-smackdown','hub-summerslam-2002','hub-velocity','hub-summerslam','hub-wrestlemania-28','hub-wrestlemania-37'];
+const LOGOS=['hub-cruiserweight','hub-ecw','hub-heat','hub-hot-wheels','hub-mitb','hub-smackdown','hub-summerslam-2002','hub-velocity','hub-summerslam','hub-wrestlemania-28','hub-wrestlemania-37'];
 /* El logo original de la web (estrella roja + texto) también entra en el sorteo ('' = original). */
 function logoPick(){const q=new URLSearchParams(location.search).get('logo');if(q&&/^[a-z0-9 -]+$/i.test(q))return[q==='default'?'':q.replace(/\.png$/i,''),''];
  let last='';try{last=localStorage.getItem('bookerhub_logo')||''}catch(e){}
