@@ -20,7 +20,7 @@
 </style></head>
 <body>
 <header class="sticky top-0 z-40 bg-[var(--bg)]/95 backdrop-blur border-b border-[var(--line)]">
-<div class="max-w-6xl mx-auto px-3 pt-2"><div class="flex items-center gap-2"><svg width="30" height="30" viewBox="0 0 24 24" fill="#e11d2e"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><h1 class="h text-3xl">BOOKER <span class="text-[var(--ac)]">HUB</span></h1><span class="ml-auto flex gap-1"><button class="btn2 text-xs" onclick="expo()">⬇ Exportar</button><label class="btn2 text-xs cursor-pointer">⬆ Importar<input type="file" accept=".json" class="hidden" onchange="impo(this)"></label></span></div>
+<div class="max-w-6xl mx-auto px-3 pt-2"><div class="flex items-center gap-2"><div id="brand" class="flex items-center gap-2 min-w-0"><svg width="30" height="30" viewBox="0 0 24 24" fill="#e11d2e"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><h1 class="h text-3xl">BOOKER <span class="text-[var(--ac)]">HUB</span></h1></div><span class="ml-auto flex gap-1"><button class="btn2 text-xs" onclick="expo()">⬇ Exportar</button><label class="btn2 text-xs cursor-pointer">⬆ Importar<input type="file" accept=".json" class="hidden" onchange="impo(this)"></label></span></div>
 <nav id="nav" class="flex gap-1 overflow-x-auto py-2"></nav></div></header>
 <main id="app" class="max-w-6xl mx-auto p-3 pb-16 overflow-x-clip"></main>
 <div id="res" class="hidden fixed inset-0 z-50 bg-black/80 items-center justify-center p-4" onclick="this.classList.add('hidden')"><div class="card p-8 text-center max-w-sm border-[var(--ac)]"><div class="text-5xl mb-2">🎯</div><p class="text-[var(--mu)]">La ruleta ha seleccionado</p><p id="rt" class="h text-4xl mt-1"></p></div></div>
@@ -358,7 +358,7 @@ async function diag(){const o=$('#kd'),say=t=>{o.classList.remove('hidden');o.in
   say(sum+'⚠️ '+who+' respondió <b>'+r.status+'</b>: '+esc(d.error?.message||'sin detalle')+(P=='g'&&(r.status==403||r.status==400)?'<br>Si restringiste la clave a tu sitio, la dirección debe ser exactamente <code>'+esc(location.origin)+'/*</code>. Probá también quitar la restricción de sitios y dejar solo la de API.':''))}
  catch(e){say(sum+'⚠️ <b>Llega a '+who+', pero el navegador bloquea el pedido con la clave (CORS).</b> '+(P=='g'?'Suele pasar con una clave restringida a otro sitio: en Google AI Studio / Cloud Console quitá temporalmente la restricción de <b>sitios web</b> (dejá solo la de API).':'Probá con otro proveedor del selector.'))}}
 const QM=['llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant'];
-const BUILD='v22 · 19-dic';
+const BUILD='v23.1 · 21-dic';
 let QMOK='';
 async function qModels(key){const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{authorization:'Bearer '+key}}),d=await r.json();
  return (d.data||[]).filter(m=>m.active!==false&&!/whisper|guard|tts|playai|embed|safeguard|orpheus/.test(m.id)).map(m=>m.id).sort((a,b)=>(/llama/.test(b)-/llama/.test(a))||(/70b|120b/.test(b)-/70b|120b/.test(a))).slice(0,4)}
@@ -633,5 +633,17 @@ function alTags(){const all=S.tags.filter(t=>t.ar),A=all.filter(t=>!alSt||t.st==
  $('#app').innerHTML=alBar()+`<div class="flex justify-between items-center mb-1 gap-2"><h2 class="h text-3xl">Archivo de Tag Teams y Facciones</h2></div><p class="text-sm text-[var(--mu)] mb-3">Los equipos que archivás desde ROSTER (botón 🗃) viven acá con su estado, biografía y logros, sin llenar tu roster activo.</p>
  <div class="flex gap-1 flex-wrap mb-3"><button onclick="alStF('')" class="bd px-3 py-1 ${alSt?'':'!bg-[var(--ac)]'}">Todos</button>${Object.entries(ST).map(([k,v])=>`<button onclick="alStF('${k}')" class="bd px-3 py-1" style="${alSt==k?'background:'+v[1]+'55':''}">${v[0]}</button>`).join('')}</div>
  ${A.length?`<div class="grid gap-3 grid-cols-[minmax(0,1fr)] sm:grid-cols-2 lg:grid-cols-3">${A.map(card).join('')}</div>`:`<div class="card p-8 text-center text-[var(--mu)]">${all.length?'No hay equipos con ese estado.':'Todavía no archivaste ningún equipo. Usá el botón 🗃 en una tarjeta de Tag Teams y Stables del ROSTER.'}</div>`}${det}`}
+/* ---------- LOGO ALEATORIO (como los doodles de Google) ----------
+   Los archivos viven en la carpeta /logos (png sin fondo). El logo base es logos/hub.png.
+   Cada vez que se abre la web sale un logo distinto al azar (evita repetir el de la visita anterior).
+   Para sumar una variante: subí logos/hub-loquesea.png y agregá su nombre (sin .png) a esta lista.
+   Si un archivo no existe, se ignora. Para probar uno: abrí la web con ?logo=hub-wrestlemania */
+const LOGOS=['hub','hub-cruiserweight','hub-ecw','hub-heat','hub-hot-wheels','hub-mitb','hub-smackdown','hub-summerslam','hub-summerslam-2002','hub-velocity','hub-wrestlemania-28','hub-wrestlemania-37'];
+function logoPick(){const q=new URLSearchParams(location.search).get('logo');if(q&&/^[a-z0-9-]+$/i.test(q))return[q.replace(/\.png$/i,''),'hub'];
+ let last='';try{last=localStorage.getItem('bookerhub_logo')||''}catch(e){}
+ const pool=sh(['hub',...LOGOS]),o=[...pool.filter(f=>f!=last),...pool.filter(f=>f==last)];return[...o,'hub']}
+(async()=>{const b=document.getElementById('brand');if(!b)return;
+ for(const f of [...new Set(logoPick())]){const ok=await new Promise(r=>{const i=new Image;i.onload=()=>r(1);i.onerror=()=>r(0);i.src='logos/'+f+'.png'});
+  if(ok){try{localStorage.setItem('bookerhub_logo',f)}catch(e){}b.innerHTML=`<img src="logos/${f}.png" alt="Booker Hub" title="Booker Hub" class="h-9 sm:h-11 max-w-[58vw] object-contain object-left">`;return}}})();
 srt();render();
 </script></body></html>
